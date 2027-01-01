@@ -75,8 +75,11 @@ class CheckoutsController < ApplicationController
   end
 
   def success
-    fulfill_checkout_session(params[:session_id])
-    render :success
+    if fulfill_checkout_session(params[:session_id])
+      render :success
+    else
+      render :failure, status: :unprocessable_entity
+    end
   end
 
   def cancel
@@ -86,15 +89,19 @@ class CheckoutsController < ApplicationController
   private
 
   def fulfill_checkout_session(session_id)
-    return if session_id.blank?
+    return false if session_id.blank?
 
     session = Stripe::Checkout::Session.retrieve(session_id)
+    return false unless session.metadata["user_id"].to_s == current_user.id.to_s
+
     CheckoutFulfillment.call(session)
   rescue Stripe::StripeError => e
     Rails.logger.error("Checkout fulfillment Stripe error: #{e.message}")
+    false
   rescue StandardError => e
     Rails.logger.error("Checkout fulfillment error: #{e.message}")
     Rails.logger.error(e.backtrace.join("\n"))
+    false
   end
 
   def booking_checkout_params

@@ -8,7 +8,7 @@ class CheckoutFulfillment
   end
 
   def call
-    return unless paid?
+    return false unless paid?
 
     metadata = @session.metadata
     property = Property.find(metadata["property_id"])
@@ -32,6 +32,8 @@ class CheckoutFulfillment
       payment.total_amount_currency = "USD"
       payment.save!
     end
+
+    true
   end
 
   private
