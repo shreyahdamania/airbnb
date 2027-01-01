@@ -39,11 +39,7 @@ class CheckoutsController < ApplicationController
       }
     })
 
-    success_url = url_for(
-      controller: "checkouts",
-      action: "success",
-      only_path: false
-    )
+    success_url = "#{url_for(controller: "checkouts", action: "success", only_path: false)}?session_id={CHECKOUT_SESSION_ID}"
 
     cancel_url = url_for(
       controller: "checkouts",
@@ -79,6 +75,7 @@ class CheckoutsController < ApplicationController
   end
 
   def success
+    fulfill_checkout_session(params[:session_id])
     render :success
   end
 
@@ -87,6 +84,18 @@ class CheckoutsController < ApplicationController
   end
 
   private
+
+  def fulfill_checkout_session(session_id)
+    return if session_id.blank?
+
+    session = Stripe::Checkout::Session.retrieve(session_id)
+    CheckoutFulfillment.call(session)
+  rescue Stripe::StripeError => e
+    Rails.logger.error("Checkout fulfillment Stripe error: #{e.message}")
+  rescue StandardError => e
+    Rails.logger.error("Checkout fulfillment error: #{e.message}")
+    Rails.logger.error(e.backtrace.join("\n"))
+  end
 
   def booking_checkout_params
     params.require(:checkout).permit(

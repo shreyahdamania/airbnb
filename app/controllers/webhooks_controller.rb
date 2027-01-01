@@ -1,4 +1,4 @@
-class WebhooksController < ApplicationController
+class WebhooksController < ActionController::Base
   skip_forgery_protection
 
   def stripe
@@ -18,30 +18,7 @@ class WebhooksController < ApplicationController
 
     case event.type
     when "checkout.session.completed"
-      session = event.data.object
-      metadata = session.metadata
-
-      ActiveRecord::Base.transaction do
-        property = Property.find(metadata["property_id"])
-        checkin_date = Date.parse(metadata["checkin_date"])
-        checkout_date = Date.parse(metadata["checkout_date"])
-
-        reservation = Reservation.find_or_create_by!(
-          user_id: metadata["user_id"],
-          property_id: property.id,
-          checkin_date: checkin_date,
-          checkout_date: checkout_date
-        )
-
-        payment = Payment.find_or_initialize_by(stripe_checkout_session_id: session.id)
-        payment.reservation = reservation
-        payment.base_fare_cents = metadata["base_fare"].to_i
-        payment.base_fare_currency = "USD"
-        payment.service_fee_ratio = metadata["service_fee_ratio"].to_d
-        payment.total_amount_cents = metadata["total_amount"].to_i
-        payment.total_amount_currency = "USD"
-        payment.save!
-      end
+      CheckoutFulfillment.call(event.data.object)
     when "checkout.session.async_payment_succeeded"
       session = event.data.object
       Rails.logger.info("Stripe async payment succeeded for session #{session.id}")
