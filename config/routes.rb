@@ -15,8 +15,8 @@ Rails.application.routes.draw do
     resources :bookings, only: [ :new ], module: :properties
   end
 
-  resources :profiles, only: [ :show ]
-  resources :reservations, only: [ :show ]
+  resource :profile, only: [ :show ]
+  resource :reservation, only: [ :show ]
 
   get "/wishlist" => "wishlist#index"
 

@@ -1,141 +1,141 @@
-# Seed only PropertyAmenity records for existing properties and amenities.
-# Idempotent: reruns update existing rows via upsert.
-
-puts "Seeding property amenities..."
-
-properties = Property.select(:id, :guest_count, :bedroom_count, :bathroom_count).to_a
-amenity_ids_by_slug = Amenity.pluck(:slug, :id).to_h
-
-if properties.empty? || amenity_ids_by_slug.empty?
-  puts "Skipped: missing properties or amenities."
-  return
-end
-
-base_probability_by_slug = {
-  "wifi" => 0.98,
-  "kitchen" => 0.94,
-  "washer" => 0.70,
-  "dryer" => 0.62,
-  "essentials" => 0.96,
-  "workspace" => 0.74,
-  "ethernet" => 0.14,
-  "tv" => 0.90,
-  "streaming" => 0.63,
-  "books" => 0.42,
-  "hangers" => 0.86,
-  "iron" => 0.58,
-  "hair-dryer" => 0.75,
-  "extra-pillows" => 0.78,
-  "blackout-blinds" => 0.48,
-  "free-parking" => 0.67,
-  "paid-parking" => 0.17,
-  "ev-charger" => 0.08,
-  "lift" => 0.36,
-  "gym" => 0.21,
-  "smoke-alarm" => 0.97,
-  "co-alarm" => 0.72,
-  "fire-extinguisher" => 0.64,
-  "first-aid-kit" => 0.57,
-  "security-cameras" => 0.12,
-  "lockbox" => 0.51,
-  "bathtub" => 0.43,
-  "hot-water" => 0.99,
-  "shower-gel" => 0.82,
-  "shampoo" => 0.84,
-  "conditioner" => 0.72,
-  "refrigerator" => 0.97,
-  "microwave" => 0.86,
-  "cooking-basics" => 0.89,
-  "dishes-silverware" => 0.94,
-  "dishwasher" => 0.46,
-  "oven" => 0.69,
-  "stove" => 0.88,
-  "coffee-maker" => 0.65,
-  "kettle" => 0.61,
-  "toaster" => 0.52,
-  "air-conditioning" => 0.58,
-  "heating" => 0.84,
-  "ceiling-fan" => 0.47,
-  "fireplace" => 0.22,
-  "pool" => 0.16,
-  "hot-tub" => 0.09,
-  "bbq-grill" => 0.29,
-  "outdoor-dining" => 0.33,
-  "garden" => 0.41,
-  "beach-access" => 0.07,
-  "waterfront" => 0.06,
-  "mountain-view" => 0.13,
-  "near-beach" => 0.19,
-  "crib" => 0.17,
-  "high-chair" => 0.16,
-  "children-books" => 0.24,
-  "pets-allowed" => 0.31
-}
-
-now = Time.current
-rows = []
-
-properties.each do |property|
-  size_factor = [
-    property.guest_count.to_i / 8.0,
-    property.bedroom_count.to_i / 5.0,
-    property.bathroom_count.to_i / 4.0
-  ].sum / 3.0
-
-  amenity_ids_by_slug.each do |slug, amenity_id|
-    base_probability = base_probability_by_slug.fetch(slug, 0.40)
-
-    adjusted_probability =
-      case slug
-      when "crib", "high-chair", "children-books"
-        base_probability + (size_factor * 0.15)
-      when "pool", "hot-tub", "gym", "fireplace", "waterfront", "mountain-view", "beach-access"
-        base_probability + (size_factor * 0.08)
-      when "free-parking", "paid-parking", "ev-charger"
-        base_probability + (size_factor * 0.05)
-      else
-        base_probability
-      end
-
-    available = rand < adjusted_probability.clamp(0.02, 0.995)
-
-    details =
-      case slug
-      when "ev-charger"
-        available ? [ "Type 2", "7kW", "11kW" ].sample : nil
-      when "security-cameras"
-        available ? "Exterior cameras at entrance only" : nil
-      when "workspace"
-        available && rand < 0.35 ? "Desk + ergonomic chair in quiet room" : nil
-      else
-        nil
-      end
-
-    extra_cost =
-      case slug
-      when "paid-parking"
-        available
-      when "crib", "high-chair"
-        available && rand < 0.20
-      else
-        false
-      end
-
-    rows << {
-      property_id: property.id,
-      amenity_id: amenity_id,
-      available: available,
-      details: details,
-      extra_cost: extra_cost,
-      created_at: now,
-      updated_at: now
-    }
-  end
-end
-
-PropertyAmenity.upsert_all(rows, unique_by: :index_property_amenities_on_property_id_and_amenity_id)
-
-puts "Done. #{rows.size} property_amenity rows upserted for #{properties.size} properties."
+# # Seed only PropertyAmenity records for existing properties and amenities.
+# # Idempotent: reruns update existing rows via upsert.
+#
+# puts "Seeding property amenities..."
+#
+# properties = Property.select(:id, :guest_count, :bedroom_count, :bathroom_count).to_a
+# amenity_ids_by_slug = Amenity.pluck(:slug, :id).to_h
+#
+# if properties.empty? || amenity_ids_by_slug.empty?
+#   puts "Skipped: missing properties or amenities."
+#   return
+# end
+#
+# base_probability_by_slug = {
+#   "wifi" => 0.98,
+#   "kitchen" => 0.94,
+#   "washer" => 0.70,
+#   "dryer" => 0.62,
+#   "essentials" => 0.96,
+#   "workspace" => 0.74,
+#   "ethernet" => 0.14,
+#   "tv" => 0.90,
+#   "streaming" => 0.63,
+#   "books" => 0.42,
+#   "hangers" => 0.86,
+#   "iron" => 0.58,
+#   "hair-dryer" => 0.75,
+#   "extra-pillows" => 0.78,
+#   "blackout-blinds" => 0.48,
+#   "free-parking" => 0.67,
+#   "paid-parking" => 0.17,
+#   "ev-charger" => 0.08,
+#   "lift" => 0.36,
+#   "gym" => 0.21,
+#   "smoke-alarm" => 0.97,
+#   "co-alarm" => 0.72,
+#   "fire-extinguisher" => 0.64,
+#   "first-aid-kit" => 0.57,
+#   "security-cameras" => 0.12,
+#   "lockbox" => 0.51,
+#   "bathtub" => 0.43,
+#   "hot-water" => 0.99,
+#   "shower-gel" => 0.82,
+#   "shampoo" => 0.84,
+#   "conditioner" => 0.72,
+#   "refrigerator" => 0.97,
+#   "microwave" => 0.86,
+#   "cooking-basics" => 0.89,
+#   "dishes-silverware" => 0.94,
+#   "dishwasher" => 0.46,
+#   "oven" => 0.69,
+#   "stove" => 0.88,
+#   "coffee-maker" => 0.65,
+#   "kettle" => 0.61,
+#   "toaster" => 0.52,
+#   "air-conditioning" => 0.58,
+#   "heating" => 0.84,
+#   "ceiling-fan" => 0.47,
+#   "fireplace" => 0.22,
+#   "pool" => 0.16,
+#   "hot-tub" => 0.09,
+#   "bbq-grill" => 0.29,
+#   "outdoor-dining" => 0.33,
+#   "garden" => 0.41,
+#   "beach-access" => 0.07,
+#   "waterfront" => 0.06,
+#   "mountain-view" => 0.13,
+#   "near-beach" => 0.19,
+#   "crib" => 0.17,
+#   "high-chair" => 0.16,
+#   "children-books" => 0.24,
+#   "pets-allowed" => 0.31
+# }
+#
+# now = Time.current
+# rows = []
+#
+# properties.each do |property|
+#   size_factor = [
+#     property.guest_count.to_i / 8.0,
+#     property.bedroom_count.to_i / 5.0,
+#     property.bathroom_count.to_i / 4.0
+#   ].sum / 3.0
+#
+#   amenity_ids_by_slug.each do |slug, amenity_id|
+#     base_probability = base_probability_by_slug.fetch(slug, 0.40)
+#
+#     adjusted_probability =
+#       case slug
+#       when "crib", "high-chair", "children-books"
+#         base_probability + (size_factor * 0.15)
+#       when "pool", "hot-tub", "gym", "fireplace", "waterfront", "mountain-view", "beach-access"
+#         base_probability + (size_factor * 0.08)
+#       when "free-parking", "paid-parking", "ev-charger"
+#         base_probability + (size_factor * 0.05)
+#       else
+#         base_probability
+#       end
+#
+#     available = rand < adjusted_probability.clamp(0.02, 0.995)
+#
+#     details =
+#       case slug
+#       when "ev-charger"
+#         available ? [ "Type 2", "7kW", "11kW" ].sample : nil
+#       when "security-cameras"
+#         available ? "Exterior cameras at entrance only" : nil
+#       when "workspace"
+#         available && rand < 0.35 ? "Desk + ergonomic chair in quiet room" : nil
+#       else
+#         nil
+#       end
+#
+#     extra_cost =
+#       case slug
+#       when "paid-parking"
+#         available
+#       when "crib", "high-chair"
+#         available && rand < 0.20
+#       else
+#         false
+#       end
+#
+#     rows << {
+#       property_id: property.id,
+#       amenity_id: amenity_id,
+#       available: available,
+#       details: details,
+#       extra_cost: extra_cost,
+#       created_at: now,
+#       updated_at: now
+#     }
+#   end
+# end
+#
+# PropertyAmenity.upsert_all(rows, unique_by: :index_property_amenities_on_property_id_and_amenity_id)
+#
+# puts "Done. #{rows.size} property_amenity rows upserted for #{properties.size} properties."
 # This file should ensure the existence of records required to run the application in every environment (production,
 # development, test). The code here should be idempotent so that it can be executed at any point in every environment.
 # The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
@@ -540,4 +540,43 @@ else
 
   PropertyAmenity.upsert_all(rows, unique_by: :index_property_amenities_on_property_id_and_amenity_id)
   puts "Done. #{rows.size} property_amenity rows upserted for #{properties.size} properties."
+end
+
+require "open-uri"
+
+puts "Seeding profiles for existing users..."
+
+users = User.includes(profile: { picture_attachment: :blob }).to_a
+local_images = Dir[Rails.root.join("db/images/property_*.png")].sort
+
+if users.empty?
+  puts "Skipped: no users found."
+else
+  users.each_with_index do |user, index|
+    profile = user.profile || user.create_profile!
+
+    profile.update!(
+      name: profile.name.presence || Faker::Name.name,
+      address_1: profile.address_1.presence || Faker::Address.street_address,
+      address_2: profile.address_2.presence || Faker::Address.secondary_address,
+      city: profile.city.presence || Faker::Address.city,
+      state: profile.state.presence || Faker::Address.state,
+      country: profile.country.presence || Faker::Address.country
+    )
+
+    next if profile.picture.attached?
+
+    begin
+      io = URI.parse(Faker::Avatar.image(slug: "user-#{user.id}", size: "300x300", format: "png")).open
+      profile.picture.attach(io: io, filename: "profile_#{user.id}.png", content_type: "image/png")
+    rescue StandardError => e
+      puts "Remote avatar failed for user #{user.id}: #{e.message}. Using local image."
+      image_path = local_images[index % local_images.size]
+      next if image_path.blank?
+
+      profile.picture.attach(io: File.open(image_path), filename: File.basename(image_path), content_type: "image/png")
+    end
+  end
+
+  puts "Done. #{users.size} profiles seeded."
 end
