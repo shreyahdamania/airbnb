@@ -147,16 +147,9 @@
             ></path>
           </svg>
 
-          <% if @property.reviews_count != 0 %>
           <span class="font-medium">
-            <%= @property.display_average_rating %> ·
-            <span class="underline"
-              ><%= @property.reviews_count %> reviews
-            </span>
+            <%= property_review_summary(@property, style: :dot) %>
           </span>
-          <% else %>
-          <span class="font-light">No reviews yet</span>
-          <% end %>
         </div>
 
         <%= render "properties/booking_card", property: @property, wrapper_class: "mt-4 lg:hidden", form_suffix: "m" %>
