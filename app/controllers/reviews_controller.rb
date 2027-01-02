@@ -1,10 +1,14 @@
 class ReviewsController < ApplicationController
+  before_action :authenticate_user!
+  before_action :set_reservation, only: [ :new, :create ]
   def new
-    @reservation = Reservation.find(params[:reservation_id])
   end
 
   def create
     @review = Review.new(review_params)
+    @review.reservation = @reservation
+    @review.user = current_user
+    @review.property = @reservation.property
 
     if @review.save
       redirect_to root_path, notice: "Review added Successfully!"
@@ -14,6 +18,10 @@ class ReviewsController < ApplicationController
   end
 
   private
+
+  def set_reservation
+    @reservation = Reservation.find(params[:reservation_id])
+  end
 
   def review_params
     params.permit(

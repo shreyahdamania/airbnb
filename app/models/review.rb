@@ -1,6 +1,9 @@
 class Review < ApplicationRecord
   belongs_to :user
   belongs_to :property, counter_cache: true
+  belongs_to :reservation, optional: true
+
+  validates :reservation_id, uniqueness: { scope: [ :user_id, :property_id ] }, allow_nil: true
 
   validates :content, presence: :true
   validates :cleanliness_rating, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 5 }
