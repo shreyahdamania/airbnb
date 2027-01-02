@@ -18,6 +18,10 @@ Rails.application.routes.draw do
   resource :profile, only: [ :show ]
   resource :reservation, only: [ :show ]
 
+  resources :reservations, only: [] do
+    resources :reviews, only: [ :new, :create ]
+  end
+
   get "/wishlist" => "wishlist#index"
 
   post "checkout" => "checkouts#create"
